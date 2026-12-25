@@ -18,26 +18,18 @@ fun TaskEntity.toDomainModel(): Task {
         if (subTasks.isNullOrBlank()) {
             emptyList()
         } else {
-            gson.fromJson<List<SubTask>>(subTasks, subTaskType) ?: emptyList()
+            gson.fromJson(subTasks, subTaskType) ?: emptyList()
         }
-    } catch (e: Exception) {
+    } catch (_: Exception) {
         emptyList()
     }
 
     return Task(
         id = id,
         title = title,
-        description = description,
-        category = try {
-            TaskCategory.valueOf(category)
-        } catch (_: Exception) {
-            TaskCategory.OTHER
-        },
-        priority = try {
-            TaskPriority.valueOf(priority)
-        } catch (_: Exception) {
-            TaskPriority.MEDIUM
-        },
+        description = description.orEmpty(),
+        category = runCatching { TaskCategory.valueOf(category) }.getOrDefault(TaskCategory.OTHER),
+        priority = runCatching { TaskPriority.valueOf(priority) }.getOrDefault(TaskPriority.MEDIUM),
         isCompleted = isCompleted,
         isReminderEnabled = isReminderEnabled,
         dueDate = dueDate?.let { Date(it) },
@@ -52,7 +44,7 @@ fun TaskEntity.toDomainModel(): Task {
 }
 
 /** Convert domain model to Room entity. */
-fun Task.toEntity(syncStatus: Int = 1): TaskEntity {
+fun Task.toEntity(syncStatus: Int = if (isSynced) 0 else 1): TaskEntity {
     return TaskEntity(
         id = id,
         title = title,
@@ -71,5 +63,6 @@ fun Task.toEntity(syncStatus: Int = 1): TaskEntity {
         subTasks = gson.toJson(subTasks)
     )
 }
+
 /** Convert a list of entities to domain models. */
 fun List<TaskEntity>.toDomainModels(): List<Task> = map { it.toDomainModel() }
