@@ -11,7 +11,7 @@ data class TaskEntity(
     @PrimaryKey
     val id: String,
     val title: String,
-    val description: String,
+    val description: String?,
     val category: String,
     val priority: String,
     val isCompleted: Boolean,
